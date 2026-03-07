@@ -37,3 +37,9 @@ Icon?
 *.njsproj
 *.sln
 *.sw?
+
+/src/generated/prisma
+
+/src/generated/prisma
+
+/generated/prisma

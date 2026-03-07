@@ -1,10 +1,12 @@
 import { Request, Response, NextFunction } from 'express';
 import { items, Item } from '../models/item';
+import { main } from '../script';
 
 // Create an item
 export const createItem = (req: Request, res: Response, next: NextFunction) => {
   try {
     const { name } = req.body;
+    main();
     const newItem: Item = { id: Date.now(), name };
     items.push(newItem);
     res.status(201).json(newItem);
