@@ -1,0 +1,13 @@
+model Table {
+    id          String   @id @default(uuid())
+    tableNumber String
+    mallId      String
+    isActive    Boolean  @default(true)
+    mall        Mall     @relation(fields: [mallId], references: [id])
+    orders      Order[]
+    createdAt   DateTime @default(now())
+    updatedAt   DateTime @updatedAt
+
+    @@unique([tableNumber, mallId])
+    @@map("tables")
+}
