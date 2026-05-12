@@ -6,6 +6,7 @@ import {
   createTable,
   updateTable,
   deleteTable,
+  rotateQrToken,
 } from '../controllers/tableController';
 import {
   listVendors,
@@ -24,6 +25,7 @@ router.get('/tables', getTables);
 router.post('/tables', createTable);
 router.put('/tables/:tableId', updateTable);
 router.delete('/tables/:tableId', deleteTable);
+router.patch('/tables/:tableId/rotate-qr', rotateQrToken);
 
 // Vendors
 router.get('/vendors', listVendors);

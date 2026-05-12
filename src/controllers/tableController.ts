@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { randomUUID } from 'crypto';
 import { prisma } from '../lib/prisma';
 
 /** GET /api/admin/tables */
@@ -83,8 +84,54 @@ export const deleteTable = async (
       return;
     }
 
+    // Block deletion if any order is still open on this table
+    const openOrder = await prisma.order.findFirst({
+      where: { tableId, status: { in: ['PENDING', 'ACCEPTED'] } },
+    });
+    if (openOrder) {
+      res.status(409).json({
+        message:
+          'Cannot delete a table that has pending or accepted orders. Resolve them first.',
+      });
+      return;
+    }
+
     await prisma.table.delete({ where: { id: tableId } });
     res.status(204).send();
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * PATCH /api/admin/tables/:tableId/rotate-qr
+ * Generates a fresh qrToken, immediately invalidating any existing printed QR codes.
+ * Returns the new token so the admin can generate and print a replacement QR.
+ */
+export const rotateQrToken = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const mallId = req.user!.mallId!;
+    const tableId = req.params.tableId as string;
+
+    const table = await prisma.table.findFirst({
+      where: { id: tableId, mallId },
+    });
+    if (!table) {
+      res.status(404).json({ message: 'Table not found' });
+      return;
+    }
+
+    const updated = await prisma.table.update({
+      where: { id: tableId },
+      data: { qrToken: randomUUID() },
+      select: { id: true, tableNumber: true, qrToken: true },
+    });
+
+    res.json(updated);
   } catch (error) {
     next(error);
   }

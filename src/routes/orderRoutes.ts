@@ -3,6 +3,7 @@ import rateLimit from 'express-rate-limit';
 import {
   placeOrder,
   getOrderStatus,
+  getOrdersBySession,
   payOrder,
 } from '../controllers/orderController';
 
@@ -18,6 +19,8 @@ const orderRateLimiter = rateLimit({
 });
 
 router.post('/', orderRateLimiter, placeOrder);
+// GET /api/orders?sessionId=xxx — fetch all orders for this guest session
+router.get('/', getOrdersBySession);
 router.get('/:orderId', getOrderStatus);
 router.post('/:orderId/pay', payOrder);
 

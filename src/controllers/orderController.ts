@@ -26,6 +26,7 @@ export const placeOrder = async (
       items,
       guestName,
       guestPhone,
+      guestSessionId,
       notes,
     }: {
       tableId: string;
@@ -33,6 +34,7 @@ export const placeOrder = async (
       items: CartItem[];
       guestName?: string;
       guestPhone?: string;
+      guestSessionId?: string;
       notes?: string;
     } = req.body;
 
@@ -86,6 +88,7 @@ export const placeOrder = async (
         tableId,
         guestName,
         guestPhone,
+        guestSessionId,
         notes,
         totalAmount,
         items: {
@@ -160,11 +163,9 @@ export const payOrder = async (
       return;
     }
     if (order.status !== 'ACCEPTED') {
-      res
-        .status(400)
-        .json({
-          message: 'Order must be accepted by the vendor before payment',
-        });
+      res.status(400).json({
+        message: 'Order must be accepted by the vendor before payment',
+      });
       return;
     }
     if (order.paymentStatus === 'PAID') {
@@ -183,6 +184,37 @@ export const payOrder = async (
 
     emitOrderStatus(orderId, 'PAID');
     res.json(updated);
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * GET /api/orders?sessionId=xxx
+ * Public — returns all orders belonging to this guest session (localStorage UUID).
+ * Ordered newest first so the customer sees their latest order at the top.
+ */
+export const getOrdersBySession = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const sessionId = req.query.sessionId as string | undefined;
+    if (!sessionId) {
+      res.status(400).json({ message: 'sessionId query param is required' });
+      return;
+    }
+    const orders = await prisma.order.findMany({
+      where: { guestSessionId: sessionId },
+      include: {
+        items: { include: { menuItem: { select: { name: true } } } },
+        vendor: { select: { restaurantName: true } },
+        table: { select: { tableNumber: true } },
+      },
+      orderBy: { createdAt: 'desc' },
+    });
+    res.json(orders);
   } catch (error) {
     next(error);
   }

@@ -1,6 +1,32 @@
 import { Request, Response, NextFunction } from 'express';
 import { prisma } from '../lib/prisma';
 
+/**
+ * GET /api/public/tables/:qrToken
+ * Called immediately after the customer scans the QR code.
+ * Returns tableId, tableNumber, and mallId so the frontend knows which mall to load.
+ */
+export const getTableByQrToken = async (
+  req: Request,
+  res: Response,
+  next: NextFunction,
+) => {
+  try {
+    const qrToken = req.params.qrToken as string;
+    const table = await prisma.table.findFirst({
+      where: { qrToken, isActive: true },
+      select: { id: true, tableNumber: true, mallId: true },
+    });
+    if (!table) {
+      res.status(404).json({ message: 'Invalid or inactive QR code' });
+      return;
+    }
+    res.json(table);
+  } catch (error) {
+    next(error);
+  }
+};
+
 /** GET /api/public/malls/:mallId/tables/:tableNumber */
 export const getTableByNumber = async (
   req: Request,
